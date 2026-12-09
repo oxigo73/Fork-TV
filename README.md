@@ -12,7 +12,7 @@ Le projet s’installe comme une application Tizen. Vetro peut ensuite l’assoc
 - Mode ambiance, mouvements réglables et préférences enregistrées localement.
 - Ressources embarquées : aucun serveur sur l’ordinateur n’est nécessaire après installation.
 
-**État : prototype fonctionnel 0.2.1, vérifié sur un téléviseur Samsung sous Tizen 10.** Les identifiants d’applications et les fonctions disponibles peuvent varier selon le modèle et la région.
+**État : prototype fonctionnel 0.2.2 pour téléviseur Samsung sous Tizen 10.** Les identifiants d’applications et les fonctions disponibles peuvent varier selon le modèle et la région.
 
 ## Construire
 
