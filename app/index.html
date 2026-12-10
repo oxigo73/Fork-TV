@@ -101,21 +101,65 @@ function appMarkup(app){return `<button class="at-app ${app.class}" data-tv-focu
 root.querySelector('#at-home-apps').innerHTML=apps.slice(0,6).map(appMarkup).join('');root.querySelector('#at-all-apps').innerHTML=apps.filter(a=>a.name!=='Toutes les apps').map(appMarkup).join('');
 function applyPreferences(){root.style.setProperty('--at-glow',state.ambience?'.8':'0');root.classList.toggle('at-reduced',!state.motion);}
 function visible(el){return !!el&&el.getClientRects().length>0&&!el.closest('[hidden]');}
-function focus(el,actual=true){if(!visible(el))return;root.querySelectorAll('.at-focused').forEach(e=>e.classList.remove('at-focused'));focused=el;el.classList.add('at-focused');if(actual)el.focus({preventScroll:true});const label=root.querySelector('#at-selected-label');label.textContent=el.closest('.at-apps')?(el.dataset.name||'Vos favoris'):'Vos favoris';}
+const selectedLabel = root.querySelector('#at-selected-label');
+let navigationLayout;
+function focus(el, actual = true) {
+  if (el !== focused) {
+    if (!navigationLayout?.has(el) && !visible(el)) return;
+    if (focused) focused.classList.remove('at-focused');
+    focused = el;
+    el.classList.add('at-focused');
+    const label = el.closest('.at-apps') && el.dataset.name || 'Vos favoris';
+    if (selectedLabel.textContent !== label) selectedLabel.textContent = label;
+  }
+  if (actual && el && document.activeElement !== el) el.focus({preventScroll: true});
+}
+function invalidateNavigation() { navigationLayout = null; }
+window.addEventListener('resize', invalidateNavigation);
+if (document.fonts) document.fonts.ready.then(invalidateNavigation);
 function buttons(){const scope=!cinema.hidden?cinema:!overlay.hidden?overlay:screen;return [...scope.querySelectorAll('[data-tv-focus]')].filter(visible);}
-function view(name){state.view=name;root.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);root.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});focus(root.querySelector(name==='home'?'.at-primary':`[data-panel="${name}"] [data-tv-focus]`));save();}
-function showDialog(html){if(overlay.hidden)lastFocus=focused;content.innerHTML=html;overlay.hidden=false;main.inert=true;header.inert=true;icons();focus(content.querySelector('[data-tv-focus]')||overlay.querySelector('.at-close'));}
-function closeDialog(){clearInterval(playerTimer);state.playing=false;overlay.hidden=true;main.inert=false;header.inert=false;if(visible(lastFocus))focus(lastFocus);else focus(root.querySelector('.at-primary'));}
-function settings(){showDialog(`<p class="at-eyebrow">UN ESPACE À VOTRE IMAGE</p><h2 id="at-dialog-title">Juste comme vous aimez.</h2><p>Quelques réglages. Le reste s’efface.</p><button class="at-setting" data-tv-focus data-action="toggle-ambience"><span>Ambiance lumineuse<small>Un halo corail en arrière-plan</small></span><b>${state.ambience?'Activée':'Désactivée'}</b></button><button class="at-setting" data-tv-focus data-action="toggle-motion"><span>Mouvements et profondeur<small>Des tuiles qui viennent à vous</small></span><b>${state.motion?'Activés':'Réduits'}</b></button><button class="at-setting" data-tv-focus data-action="app" data-name="Vetro"><span>Réglages de la télé<small>Ouvrir Vetro pour vérifier et gérer vos réglages</small></span><b>Ouvrir</b></button>`);}
+function view(name){invalidateNavigation();state.view=name;root.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);root.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});focus(root.querySelector(name==='home'?'.at-primary':`[data-panel="${name}"] [data-tv-focus]`));save();}
+function showDialog(html){invalidateNavigation();if(overlay.hidden)lastFocus=focused;content.innerHTML=html;overlay.hidden=false;main.inert=true;header.inert=true;icons();focus(content.querySelector('[data-tv-focus]')||overlay.querySelector('.at-close'));}
+function closeDialog(){invalidateNavigation();clearInterval(playerTimer);state.playing=false;overlay.hidden=true;main.inert=false;header.inert=false;if(visible(lastFocus))focus(lastFocus);else focus(root.querySelector('.at-primary'));}
+function settings(){showDialog(`<p class="at-eyebrow">UN ESPACE À VOTRE IMAGE</p><h2 id="at-dialog-title">Juste comme vous aimez.</h2><p>Quelques réglages. Le reste s’efface.</p><button class="at-setting" data-tv-focus data-action="toggle-ambience"><span>Ambiance lumineuse<small>Un halo corail en arrière-plan</small></span><b>${state.ambience?'Activée':'Désactivée'}</b></button><button class="at-setting" data-tv-focus data-action="toggle-motion"><span>Mouvements<small>Animation du mode ambiance</small></span><b>${state.motion?'Activés':'Réduits'}</b></button><button class="at-setting" data-tv-focus data-action="app" data-name="Vetro"><span>Réglages de la télé<small>Ouvrir Vetro pour vérifier et gérer vos réglages</small></span><b>Ouvrir</b></button>`);}
 function player(){progress=34;showDialog(`<p class="at-eyebrow">LECTURE · APERÇU</p><h2 id="at-dialog-title">Orbites</h2><p>Au-delà du visible, une autre façon de voir le monde.</p><div class="at-demo-player"><i data-lucide="eclipse" aria-hidden="true"></i></div><div class="at-player-progress"><span></span></div><div class="at-actions"><button class="at-primary" data-tv-focus data-action="play-pause"><i data-lucide="play" aria-hidden="true"></i><span>Lire l’aperçu</span></button><button class="at-secondary" data-tv-focus data-action="close">Revenir</button></div>`);}
 function source(name='Console',port='HDMI 1'){showDialog(`<p class="at-eyebrow">SOURCE · APERÇU</p><h2 id="at-dialog-title">${name}</h2><div class="at-source-preview"><i data-lucide="${name==='Console'?'gamepad-2':name==='Ordinateur'?'monitor':'tv'}" aria-hidden="true"></i></div><p>${port} · Votre univers, en plein écran.</p><div class="at-actions"><button class="at-primary" data-tv-focus data-action="close">Retour aux sources</button></div>`);}
-function ambient(){lastFocus=focused;cinema.hidden=false;main.inert=true;header.inert=true;cinema.focus({preventScroll:true});}
+function ambient(){invalidateNavigation();lastFocus=focused;cinema.hidden=false;main.inert=true;header.inert=true;cinema.focus({preventScroll:true});}
 document.addEventListener('tizenhwkey',e=>{if(e.keyName==='back'&&!cinema.hidden){e.preventDefault();closeCinema();}});
-function closeCinema(){cinema.hidden=true;main.inert=false;header.inert=false;focus(visible(lastFocus)?lastFocus:root.querySelector('.at-primary'));}
+function closeCinema(){invalidateNavigation();cinema.hidden=true;main.inert=false;header.inert=false;focus(visible(lastFocus)?lastFocus:root.querySelector('.at-primary'));}
 root.addEventListener('focusin',e=>{const b=e.target.closest('[data-tv-focus]');if(b)focus(b,false);});
 root.addEventListener('pointerover',e=>{const b=e.target.closest('[data-tv-focus]');if(b&&visible(b))focus(b);});
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;focus(b,false);if(b.dataset.view){view(b.dataset.view);return;}const a=b.dataset.action;if(a==='home')view('home');else if(a==='all-apps')view('apps');else if(a==='settings')settings();else if(a==='close')closeDialog();else if(a==='ambient')ambient();else if(a==='close-cinema')closeCinema();else if(a==='resume'||a==='feature')player();else if(a==='console')source();else if(a==='source')source(b.dataset.name,b.dataset.source);else if(a==='app'){showDialog(`<p class="at-eyebrow">APPLICATION · APERÇU</p><h2 id="at-dialog-title">${b.dataset.name}</h2><p>Vos histoires commencent ici. L’application prendra le relais depuis cet écran.</p><div class="at-demo-player"><i data-lucide="play" aria-hidden="true"></i></div><div class="at-actions"><button class="at-primary" data-tv-focus data-action="app" data-name="Netflix">Explorer l’aperçu</button><button class="at-secondary" data-tv-focus data-action="close">Revenir</button></div>`);}else if(a==='profile'){showDialog('<p class="at-eyebrow">VOTRE ESPACE</p><h2 id="at-dialog-title">Installez-vous.</h2><p>Vos favoris, votre ambiance, votre télé.</p><div class="at-actions"><button class="at-primary" data-tv-focus data-action="close">C’est parti</button></div>');}else if(a==='toggle-ambience'||a==='toggle-motion'){const key=a==='toggle-ambience'?'ambience':'motion';state[key]=!state[key];b.querySelector('b').textContent=key==='ambience'?(state[key]?'Activée':'Désactivée'):(state[key]?'Activés':'Réduits');applyPreferences();save();}else if(a==='play-pause'){state.playing=!state.playing;b.querySelector('span').textContent=state.playing?'Pause':'Lire l’aperçu';clearInterval(playerTimer);if(state.playing)playerTimer=setInterval(()=>{progress=Math.min(100,progress+.2);const bar=content.querySelector('.at-player-progress>span');if(bar)bar.style.width=progress+'%';if(progress===100){state.playing=false;clearInterval(playerTimer);b.querySelector('span').textContent='Revoir';}},1000);}});
-function navigate(key){let candidates=buttons();if(!candidates.length)return;if(!visible(focused)||!candidates.includes(focused)){focus(candidates[0]);return;}const a=focused.getBoundingClientRect(),ax=a.x+a.width/2,ay=a.y+a.height/2;const horizontal=key==='ArrowLeft'||key==='ArrowRight',sign=key==='ArrowRight'||key==='ArrowDown'?1:-1;let best=null,bestScore=Infinity;candidates.forEach(el=>{if(el===focused)return;const b=el.getBoundingClientRect(),dx=b.x+b.width/2-ax,dy=b.y+b.height/2-ay,primary=(horizontal?dx:dy)*sign,secondary=Math.abs(horizontal?dy:dx);if(primary<=5)return;const overlap=horizontal?Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)):Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left));const score=primary+secondary*(overlap>0?1:3.8);if(score<bestScore){bestScore=score;best=el;}});if(best)focus(best);}
+function navigate(key) {
+  if (!navigationLayout) {
+    navigationLayout = new Map(buttons().map(button => [button, button.getBoundingClientRect()]));
+  }
+  const current = navigationLayout.get(focused);
+  if (!current) {
+    focus(navigationLayout.keys().next().value);
+    return;
+  }
+  const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+  const sign = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+  let best = null;
+  let bestScore = Infinity;
+  for (const [button, rect] of navigationLayout) {
+    if (button === focused) continue;
+    const dx = rect.left + rect.width / 2 - current.left - current.width / 2;
+    const dy = rect.top + rect.height / 2 - current.top - current.height / 2;
+    const distance = (horizontal ? dx : dy) * sign;
+    if (distance <= 5) continue;
+    const overlap = horizontal
+      ? Math.min(current.bottom, rect.bottom) - Math.max(current.top, rect.top)
+      : Math.min(current.right, rect.right) - Math.max(current.left, rect.left);
+    const score = distance + Math.abs(horizontal ? dy : dx) * (overlap > 0 ? 1 : 3.8);
+    if (score < bestScore) {
+      bestScore = score;
+      best = button;
+    }
+  }
+  if (best) focus(best);
+}
 document.addEventListener('keydown',e=>{if(!cinema.hidden){e.preventDefault();if(!e.repeat && (e.keyCode===10009 || ['Escape','Backspace','BrowserBack'].includes(e.key)))closeCinema();return;}const k=({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',10009:'Escape'})[e.keyCode]||e.key;if(k==='Tab'&&(!overlay.hidden||!cinema.hidden)){const list=buttons();const index=list.indexOf(document.activeElement);if(list.length){e.preventDefault();focus(list[(index+(e.shiftKey?-1:1)+list.length)%list.length]);}return;}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){e.preventDefault();navigate(k);}else if(k==='Enter'||e.keyCode===13){if(!visible(focused))return;e.preventDefault();focused.click();}else if(k==='Escape'||k==='Backspace'||e.keyCode===10009){e.preventDefault();if(!cinema.hidden)closeCinema();else if(!overlay.hidden)closeDialog();else if(state.view!=='home')view('home');else focus(root.querySelector('.at-primary'));}else if(e.keyCode===10252&& !overlay.hidden){content.querySelector('[data-action="play-pause"]')?.click();}});
 applyPreferences();icons();
 if(globalThis.Tweak){const design={accent:'#fd6f4d',depth:1,glow:.8};const tweak=new Tweak({container:screen,onChange:()=>{root.style.setProperty('--at-accent',design.accent);root.style.setProperty('--at-depth',design.depth);root.style.setProperty('--at-glow',design.glow);}});tweak.addColorPicker(design,'accent',{label:'Accent Apsodia',reference:'--at-accent'});tweak.addSlider(design,'depth',{label:'Profondeur du focus',min:0,max:1.5,step:.1,reference:'--at-depth'});tweak.addSlider(design,'glow',{label:'Lumière ambiante',min:0,max:1,step:.1,reference:'--at-glow'});}
@@ -145,6 +189,5 @@ document.addEventListener('keydown',function(e){if(e.keyCode===10182){e.preventD
 </script>
 
 <link rel="stylesheet" href="assets/immersive.css">
-<script src="assets/immersive.js"></script>
 <script src="assets/aurora.js"></script>
 </body></html>
