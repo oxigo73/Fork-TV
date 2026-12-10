@@ -15,6 +15,35 @@ function launch(name){
  try{tizen.application.launch(id,function(){busy=false;record(name,'launched');if(name==='AirPlay')tizen.application.getCurrentApplication().hide();},function(e){fail(name,e);});}catch(e){fail(name,e);}
  setTimeout(function(){busy=false;},5000);
 }
+var webHome = 'https://www.apsodia.com';
+function openWeb(url) {
+ if (busy) return;
+ if (!window.tizen) {
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return;
+ }
+ busy = true;
+ notice('Ouverture du navigateur…');
+ try {
+  var control = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url);
+  tizen.application.launchAppControl(control, installed.Internet, function () {
+   busy = false;
+   record('Internet', 'launched');
+  }, function (error) {
+   fail('Internet', error);
+  });
+ } catch (error) {
+  fail('Internet', error);
+ }
+ setTimeout(function () { busy = false; }, 5000);
+}
+document.addEventListener('submit', function (event) {
+ var form = event.target;
+ if (!form.hasAttribute('data-web-search')) return;
+ event.preventDefault();
+ var query = form.elements.query.value.trim();
+ openWeb(query ? 'https://www.google.com/search?q=' + encodeURIComponent(query) : webHome);
+});
 function source(port){
  if(busy)return;busy=true;
  var type=port.indexOf('HDMI')===0?'HDMI':'TV', number=type==='HDMI'?parseInt(port.replace(/\D/g,''),10):0;
@@ -28,6 +57,7 @@ function source(port){
 }
 document.addEventListener('click',function(e){
  var b=e.target.closest('button');if(!b)return;var a=b.dataset.action;
+ if(a==='web-home'){openWeb(webHome);return;}
  if(a==='app'||a==='console'||a==='source'){
   e.preventDefault();e.stopImmediatePropagation();
   if(a==='app')launch(b.dataset.name);else source(a==='console'?'HDMI 1':b.dataset.source);

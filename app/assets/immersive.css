@@ -63,3 +63,22 @@
   background: radial-gradient(ellipse at 60% 48%, #302036, #0d101c 65%, #07070b);
 }
 #apsodia-tv .at-cinema canvas { width: 100%; height: 100%; display: block; }
+
+@container (min-width: 701px) {
+  #apsodia-tv #at-home-apps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+#apsodia-tv .at-web-search { margin-top: 1.4em; }
+#apsodia-tv .at-web-search label {
+  display: block;
+  margin-bottom: .5em;
+  color: var(--at-muted);
+}
+#apsodia-tv .at-web-search input {
+  width: 100%;
+  padding: .7em .8em;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  background: #171618;
+  color: inherit;
+  font: inherit;
+}
